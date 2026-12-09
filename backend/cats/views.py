@@ -6,7 +6,7 @@ from .serializers import AchievementSerializer, CatSerializer
 
 
 class CatViewSet(viewsets.ModelViewSet):
-    queryset = Cat.objects.all()
+    queryset = Cat.objects.order_by('id')
     serializer_class = CatSerializer
     pagination_class = PageNumberPagination
 
@@ -15,6 +15,6 @@ class CatViewSet(viewsets.ModelViewSet):
 
 
 class AchievementViewSet(viewsets.ModelViewSet):
-    queryset = Achievement.objects.all()
+    queryset = Achievement.objects.order_by('id')
     serializer_class = AchievementSerializer
     pagination_class = None

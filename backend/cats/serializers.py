@@ -15,8 +15,10 @@ class Hex2NameColor(serializers.Field):
     def to_internal_value(self, data):
         try:
             data = webcolors.hex_to_name(data)
-        except ValueError:
-            raise serializers.ValidationError('Для этого цвета нет имени')
+        except ValueError as exc:
+            raise serializers.ValidationError(
+                'Для этого цвета нет имени'
+            ) from exc
         return data
 
 
@@ -31,8 +33,8 @@ class AchievementSerializer(serializers.ModelSerializer):
 class Base64ImageField(serializers.ImageField):
     def to_internal_value(self, data):
         if isinstance(data, str) and data.startswith('data:image'):
-            format, imgstr = data.split(';base64,')
-            ext = format.split('/')[-1]
+            img_format, imgstr = data.split(';base64,', maxsplit=1)
+            ext = img_format.split('/')[-1]
 
             data = ContentFile(base64.b64decode(imgstr), name='temp.' + ext)
 
@@ -52,8 +54,15 @@ class CatSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cat
         fields = (
-            'id', 'name', 'color', 'birth_year', 'achievements',
-            'owner', 'age', 'image', 'image_url'
+            'id',
+            'name',
+            'color',
+            'birth_year',
+            'achievements',
+            'owner',
+            'age',
+            'image',
+            'image_url',
         )
         read_only_fields = ('owner',)
 
@@ -67,16 +76,17 @@ class CatSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         if 'achievements' not in self.initial_data:
-            cat = Cat.objects.create(**validated_data)
-            return cat
+            return Cat.objects.create(**validated_data)
+
         achievements = validated_data.pop('achievements')
         cat = Cat.objects.create(**validated_data)
         for achievement in achievements:
-            current_achievement, status = Achievement.objects.get_or_create(
+            current_achievement, _created = Achievement.objects.get_or_create(
                 **achievement
             )
             AchievementCat.objects.create(
-                achievement=current_achievement, cat=cat
+                achievement=current_achievement,
+                cat=cat,
             )
         return cat
 
@@ -84,7 +94,8 @@ class CatSerializer(serializers.ModelSerializer):
         instance.name = validated_data.get('name', instance.name)
         instance.color = validated_data.get('color', instance.color)
         instance.birth_year = validated_data.get(
-            'birth_year', instance.birth_year
+            'birth_year',
+            instance.birth_year,
         )
         instance.image = validated_data.get('image', instance.image)
 
@@ -93,13 +104,13 @@ class CatSerializer(serializers.ModelSerializer):
             return instance
 
         achievements_data = validated_data.pop('achievements')
-        lst = []
+        achievements = []
         for achievement in achievements_data:
-            current_achievement, status = Achievement.objects.get_or_create(
+            current_achievement, _created = Achievement.objects.get_or_create(
                 **achievement
             )
-            lst.append(current_achievement)
-        instance.achievements.set(lst)
+            achievements.append(current_achievement)
+        instance.achievements.set(achievements)
 
         instance.save()
         return instance
